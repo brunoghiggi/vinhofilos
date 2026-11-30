@@ -197,7 +197,7 @@ export async function renderOperation({ params, outlet }) {
         ? counts((w, p) => p.participant_id === item.participant_id)
         : counts((w) => w.id === item.id);
       const current = i === (state.mode === 'participante' ? state.pIndex : state.wIndex);
-      const title = state.mode === 'participante' ? `${item.position}. ${item.name}` : wineLabel(item);
+      const title = state.mode === 'participante' ? `${item.position}. ${participantName(item)}` : wineLabel(item);
       const reordering = reorderOn();
       return h('button', {
         type: 'button', role: 'listitem',
@@ -446,9 +446,9 @@ export async function renderOperation({ params, outlet }) {
             type: 'button', role: 'listitem',
             class: `chip${done ? ' complete' : ''}`,
             'aria-current': i === state.wpIndex ? 'true' : null,
-            'aria-label': `${x.position}. ${x.name}${done ? ' (completo)' : ''}`,
+            'aria-label': `${x.position}. ${participantName(x)}${done ? ' (completo)' : ''}`,
             onclick: () => goParticipantInWine(i),
-          }, h('span', { class: 'chip-title' }, `${x.position}. ${x.name}`));
+          }, h('span', { class: 'chip-title' }, `${x.position}. ${participantName(x)}`));
         })));
       cardsEl.replaceChildren(guessCard(w, p, wineLabel(w), null));
       prevBtn.disabled = state.wIndex === 0 && state.wpIndex === 0;
