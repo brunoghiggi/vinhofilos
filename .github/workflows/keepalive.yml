@@ -14,19 +14,21 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      SUPABASE_URL: https://gyaxczqrsxjlesuamifo.supabase.co
+      SUPABASE_KEY: sb_publishable_4wk6jy3IW9jxPn67bQ2AbQ_bFdtJziB
     steps:
-      - uses: actions/checkout@v4
-        with:
-          sparse-checkout: assets/js/config.js
-          sparse-checkout-cone-mode: false
       - name: Consultar o banco
+        shell: bash
         run: |
-          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" assets/js/config.js)
-          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" assets/js/config.js)
+          set +e
           for i in 1 2 3; do
-            code=$(curl -s -o out.json -w "%{http_code}" -m 30 "$URL/rest/v1/tastings?select=id&limit=1" -H "apikey: $KEY")
-            echo "Tentativa $i: HTTP $code"
-            if [ "$code" = 200 ]; then cat out.json; echo; exit 0; fi
+            code=$(curl -sS -o out.json -w "%{http_code}" --max-time 30 \
+              -H "apikey: $SUPABASE_KEY" \
+              "$SUPABASE_URL/rest/v1/tastings?select=id&limit=1")
+            rc=$?
+            echo "Tentativa $i: HTTP $code (curl $rc)"
+            if [ "$code" = "200" ]; then cat out.json; echo; exit 0; fi
             sleep 20
           done
           echo "::error::O Supabase não respondeu. O projeto pode estar pausado: reative em https://supabase.com/dashboard"
