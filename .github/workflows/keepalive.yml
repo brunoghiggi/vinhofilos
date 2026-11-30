@@ -1,0 +1,33 @@
+# Mantém o banco do Supabase ativo (30/11/2026).
+# No plano gratuito o Supabase pausa o projeto depois de 7 dias sem uso, e o
+# site fica sem servidor. Este workflow faz uma consulta de leitura simples
+# duas vezes por semana. Usa só a chave publicável (a mesma do site, em
+# assets/js/config.js), que só lê o que já é público. Não altera nada.
+name: Manter Supabase ativo
+
+on:
+  schedule:
+    - cron: '17 11 * * 1,4'   # segundas e quintas, 08:17 (horário de Brasília)
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: assets/js/config.js
+          sparse-checkout-cone-mode: false
+      - name: Consultar o banco
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" assets/js/config.js)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" assets/js/config.js)
+          for i in 1 2 3; do
+            code=$(curl -s -o out.json -w "%{http_code}" -m 30 "$URL/rest/v1/tastings?select=id&limit=1" -H "apikey: $KEY")
+            echo "Tentativa $i: HTTP $code"
+            if [ "$code" = 200 ]; then cat out.json; echo; exit 0; fi
+            sleep 20
+          done
+          echo "::error::O Supabase não respondeu. O projeto pode estar pausado: reative em https://supabase.com/dashboard"
+          exit 1
